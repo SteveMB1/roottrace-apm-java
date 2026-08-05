@@ -1,0 +1,40 @@
+# Publish the Java SDK to Maven Central on a v* tag.
+#
+# Mirrors the Python/Node publish workflows: pushing v<version> (done by
+# scripts/release_sdks.sh) triggers a release. Unlike PyPI/npm trusted
+# publishing, Maven Central needs a Portal token and a GPG signing key,
+# supplied here as repo/environment secrets.
+#
+# TODO(enterprise-readiness): before the first real release, register the
+# io.roottrace namespace in the Central Portal and add these secrets:
+#   CENTRAL_TOKEN_USERNAME / CENTRAL_TOKEN_PASSWORD  (Portal user token)
+#   GPG_PRIVATE_KEY / GPG_PASSPHRASE                 (armored key + passphrase)
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+          # Writes ~/.m2/settings.xml with a <server id="central"> built from
+          # the two env vars below.
+          server-id: central
+          server-username: CENTRAL_TOKEN_USERNAME
+          server-password: CENTRAL_TOKEN_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: GPG_PASSPHRASE
+      - name: Deploy to Maven Central
+        env:
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: mvn --batch-mode -Prelease deploy

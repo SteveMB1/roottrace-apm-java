@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.roottrace</groupId>
+  <artifactId>roottrace-apm</artifactId>
+  <version>0.4.1</version>
+  <packaging>jar</packaging>
+
+  <name>RootTrace APM</name>
+  <description>Zero-dependency Java APM wrapper for RootTrace.</description>
+  <url>https://github.com/SteveMB1/roottrace-apm-java</url>
+
+  <!-- Metadata below (url, licenses, developers, scm) is mandatory for a
+       Maven Central release; the Central validator rejects a bundle without
+       it. -->
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <name>RootTrace</name>
+      <organization>RootTrace</organization>
+      <organizationUrl>https://github.com/SteveMB1</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/SteveMB1/roottrace-apm-java.git</connection>
+    <developerConnection>scm:git:git@github.com:SteveMB1/roottrace-apm-java.git</developerConnection>
+    <url>https://github.com/SteveMB1/roottrace-apm-java</url>
+  </scm>
+
+  <properties>
+    <maven.compiler.release>11</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <!-- Compile-time only, for RootTraceMongoCommandListener. Optional and
+         provided: the shipped jar stays dependency-free, and the class only
+         loads in apps that already ship the MongoDB driver. -->
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>mongodb-driver-core</artifactId>
+      <version>4.11.5</version>
+      <scope>provided</scope>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>bson</artifactId>
+      <version>4.11.5</version>
+      <scope>provided</scope>
+      <optional>true</optional>
+    </dependency>
+    <!-- Compile-time only, for RootTraceFilter. Optional and provided: the
+         shipped jar stays dependency-free, and the class only loads in apps
+         that already run a jakarta servlet container. -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
+      <scope>provided</scope>
+      <optional>true</optional>
+    </dependency>
+    <!-- Compile-time only, for logback.RootTraceAppender. Optional and
+         provided: the shipped jar stays dependency-free, and the class only
+         loads in apps that already run Logback. Apps without it use
+         RootTraceApm.log(...) instead. -->
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>1.5.13</version>
+      <scope>provided</scope>
+      <optional>true</optional>
+    </dependency>
+  </dependencies>
+
+  <!-- Maven Central (Central Portal) release skeleton. Activated with
+       `mvn -Prelease deploy`; the CI publish workflow
+       (.github/workflows/publish.yml) runs exactly that on a v* tag. The
+       Portal token and GPG key come from CI secrets, never the repo.
+       TODO(enterprise-readiness): register the io.roottrace namespace in the
+       Central Portal and wire the CENTRAL_TOKEN_* / GPG secrets before the
+       first real deploy. -->
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <!-- Source and javadoc jars — required alongside the main jar. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- GPG signatures — required for every artifact on Central. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.7</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- The release plugin: uploads the signed bundle to the Central
+               Portal. `server-id` maps to a <server> in CI's settings.xml
+               holding the Portal token. -->
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.7.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>
